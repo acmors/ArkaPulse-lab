@@ -8,6 +8,7 @@ import arkapulse.core.entities.Customer;
 import arkapulse.core.entities.enums.RiskProfile;
 import arkapulse.core.exceptions.BusinessException;
 import arkapulse.core.exceptions.ResourceNotFoundException;
+import arkapulse.core.messaging.producer.EmailVerificationProducer;
 import arkapulse.core.repositories.CustomerRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,9 +19,11 @@ import java.time.LocalDateTime;
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
+    private final EmailVerificationProducer emailVerificationProducer;
 
-    public CustomerService(CustomerRepository customerRepository) {
+    public CustomerService(CustomerRepository customerRepository, EmailVerificationProducer emailVerificationProducer) {
         this.customerRepository = customerRepository;
+        this.emailVerificationProducer = emailVerificationProducer;
     }
 
     @Transactional
@@ -36,6 +39,7 @@ public class CustomerService {
         customers.setCreatedAt(LocalDateTime.now());
 
         Customer saved = customerRepository.save(customers);
+        emailVerificationProducer.sendVerificationCode(saved);
 
         return new ResponseCustomer(
                 saved.getId(),

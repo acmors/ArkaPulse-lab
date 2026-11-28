@@ -7,6 +7,7 @@ import arkapulse.core.entities.Goal;
 import arkapulse.core.entities.enums.GoalStatus;
 import arkapulse.core.entities.enums.GoalType;
 import arkapulse.core.exceptions.ResourceNotFoundException;
+import arkapulse.core.messaging.producer.AdviceRequestProducer;
 import arkapulse.core.repositories.GoalRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,10 +20,12 @@ public class GoalService {
 
     private final GoalRepository goalRepository;
     private final CustomerService customerService;
+    private final AdviceRequestProducer adviceRequestProducer;
 
-    public GoalService(GoalRepository goalRepository, CustomerService customerService) {
+    public GoalService(GoalRepository goalRepository, CustomerService customerService, AdviceRequestProducer adviceRequestProducer) {
         this.goalRepository = goalRepository;
         this.customerService = customerService;
+        this.adviceRequestProducer = adviceRequestProducer;
     }
 
     public ResponseGoal createGoal(CreateGoalDTO create) {
@@ -36,6 +39,8 @@ public class GoalService {
         goal.setStatus(create.status());
         goal.setCreatedAt(LocalDateTime.now());
         goalRepository.save(goal);
+
+        adviceRequestProducer.sendAdviceRequest(goal);
 
         return new ResponseGoal(
                 goal.getId(),

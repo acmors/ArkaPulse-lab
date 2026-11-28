@@ -5,6 +5,6 @@ create table customers(
     password VARCHAR (60) NOT NULL,
     code VARCHAR(6),
     is_verified BOOLEAN NOT NULL DEFAULT FALSE,
-    risk_profile VARCHAR(20)
+    risk_profile VARCHAR(20),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

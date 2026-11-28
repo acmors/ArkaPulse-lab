@@ -17,6 +17,7 @@ public class Customer {
     private String password;
     private String code;
     private boolean isVerified;
+    @Enumerated(EnumType.STRING)
     private RiskProfile riskProfile;
     private LocalDateTime createdAt;
 

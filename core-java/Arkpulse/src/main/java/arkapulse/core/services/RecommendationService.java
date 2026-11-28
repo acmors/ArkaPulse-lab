@@ -1,5 +1,6 @@
 package arkapulse.core.services;
 
+import arkapulse.core.dto.rabbitmq.AdviceResponseEvent;
 import arkapulse.core.dto.recommendation.ResponseRecommendation;
 import arkapulse.core.entities.Goal;
 import arkapulse.core.entities.Recommendation;
@@ -38,7 +39,26 @@ public class RecommendationService {
         repository.save(save);
         goal.setStatus(GoalStatus.COMPLETED);
 
-        return new ResponseRecommendation(recommendation);
+        return new ResponseRecommendation(save);
+    }
+
+    @Transactional
+    public ResponseRecommendation saveFromEvent(AdviceResponseEvent event){
+        Goal goal = goalService.findById(event.goalId());
+
+        Recommendation save = new Recommendation();
+        save.setGoal(goal);
+        save.setHeadline(event.headline());
+        save.setExplanation(event.explanation());
+        save.setAvoidWarning(event.avoidWarning());
+        save.setSuggestedMixJson(event.suggestedMixJson());
+        save.setMarketSnapshotJson(event.marketSnapshotJson());
+        save.setCreatedAt(LocalDateTime.now());
+        Recommendation saved = repository.save(save);
+
+        goal.setStatus(GoalStatus.COMPLETED);
+
+        return new ResponseRecommendation(saved);
     }
 
     @Transactional(readOnly = true)

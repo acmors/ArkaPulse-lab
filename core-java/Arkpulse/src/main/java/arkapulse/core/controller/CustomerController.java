@@ -45,4 +45,6 @@ public class CustomerController {
         customerService.calculateSuitability(id, dto);
         return ResponseEntity.ok().build();
     }
+
+
 }

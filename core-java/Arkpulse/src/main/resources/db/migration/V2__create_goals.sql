@@ -6,6 +6,7 @@ create table goals(
     target_amount NUMERIC(19, 4) NOT NULL DEFAULT 0.0000,
     horizon_months INTEGER NOT NULL,
     status VARCHAR (60) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_customer FOREIGN KEY(customer_id) REFERENCES customers(id)
 );
