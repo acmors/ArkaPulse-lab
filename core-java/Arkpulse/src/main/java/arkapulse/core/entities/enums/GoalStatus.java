@@ -4,5 +4,5 @@ public enum GoalStatus {
 
     PENDING_IA,
     COMPLETED,
-    FAILED
+    PENDING_AI, FAILED
 }

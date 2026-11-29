@@ -24,7 +24,7 @@ public class EmailVerificationProducer {
 
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.EXCHANGE_NAME,
-                RabbitMQConfig.REQUEST_ROUTING_KEY,
+                RabbitMQConfig.EMAIL_ROUTING_KEY,
                 event
         );
     }

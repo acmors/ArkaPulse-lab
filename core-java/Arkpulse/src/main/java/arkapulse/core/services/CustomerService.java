@@ -38,6 +38,9 @@ public class CustomerService {
         customers.setVerified(false);
         customers.setCreatedAt(LocalDateTime.now());
 
+        String generatedCode = String.valueOf(java.util.concurrent.ThreadLocalRandom.current().nextInt(100000, 1000000));
+        customers.setCode(generatedCode);
+
         Customer saved = customerRepository.save(customers);
         emailVerificationProducer.sendVerificationCode(saved);
 
@@ -52,8 +55,8 @@ public class CustomerService {
     }
 
     @Transactional
-    public void verifyCustomer(VerifyCodeDTO dto){
-        Customer customer = customerRepository.findCustomerByEmail(dto.email())
+    public void verifyCustomer(Long id, VerifyCodeDTO dto){
+        Customer customer = customerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado."));
 
         if(customer.isVerified()){

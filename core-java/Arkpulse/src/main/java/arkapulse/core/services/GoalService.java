@@ -9,6 +9,7 @@ import arkapulse.core.entities.enums.GoalType;
 import arkapulse.core.exceptions.ResourceNotFoundException;
 import arkapulse.core.messaging.producer.AdviceRequestProducer;
 import arkapulse.core.repositories.GoalRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,11 +22,13 @@ public class GoalService {
     private final GoalRepository goalRepository;
     private final CustomerService customerService;
     private final AdviceRequestProducer adviceRequestProducer;
+    private final MeterRegistry meterRegistry;
 
-    public GoalService(GoalRepository goalRepository, CustomerService customerService, AdviceRequestProducer adviceRequestProducer) {
+    public GoalService(GoalRepository goalRepository, CustomerService customerService, AdviceRequestProducer adviceRequestProducer, MeterRegistry meterRegistry) {
         this.goalRepository = goalRepository;
         this.customerService = customerService;
         this.adviceRequestProducer = adviceRequestProducer;
+        this.meterRegistry = meterRegistry;
     }
 
     public ResponseGoal createGoal(CreateGoalDTO create) {
@@ -41,6 +44,7 @@ public class GoalService {
         goalRepository.save(goal);
 
         adviceRequestProducer.sendAdviceRequest(goal);
+        meterRegistry.counter("arkapulse.goals.created", "type", goal.getType().name()).increment();
 
         return new ResponseGoal(
                 goal.getId(),

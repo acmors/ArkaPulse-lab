@@ -23,3 +23,24 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:kali}
     password: ${RABBITMQ_PASS:kali}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+  influx:
+    metrics:
+      export:
+        enabled: true
+        api-version: v2
+        uri: http://${INFLUX_HOST:localhost}:8086
+        org: arkapulse
+        bucket: telemetry
+        token: ${INFLUX_TOKEN:arkapulse-super-secret-token}
+        step: 10s

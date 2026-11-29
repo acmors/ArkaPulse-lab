@@ -25,6 +25,9 @@ public class RabbitMQConfig {
     public static final String EMAIL_ROUTING_KEY = "email.verification";
     public static final String DLQ_ROUTING_KEY = "advisor.dlq";
 
+    public static final String MARKET_ALERT_QUEUE = "market.alert.queue";
+    public static final String MARKET_ALERT_ROUTING_KEY = "market.alert";
+
     @Bean
     public DirectExchange advisorExchange() {
         return new DirectExchange(EXCHANGE_NAME);
@@ -55,6 +58,15 @@ public class RabbitMQConfig {
                 .withArgument("x-dead-letter-routing-key", DLQ_ROUTING_KEY)
                 .build();
     }
+
+    @Bean
+    public Queue marketAlertQueue() {
+        return QueueBuilder.durable(MARKET_ALERT_QUEUE)
+                .withArgument("x-dead-letter-exchange", DLX_NAME)
+                .withArgument("x-dead-letter-routing-key", DLQ_ROUTING_KEY)
+                .build();
+    }
+
     @Bean
     public Queue deadLetterQueue() {
         return QueueBuilder.durable(DLQ_QUEUE).build();
@@ -75,6 +87,11 @@ public class RabbitMQConfig {
     @Bean
     public Binding dlqBinding(Queue deadLetterQueue, DirectExchange deadLetterExchange) {
         return BindingBuilder.bind(deadLetterQueue).to(deadLetterExchange).with(DLQ_ROUTING_KEY);
+    }
+
+    @Bean
+    public Binding marketAlertBinding(Queue marketAlertQueue, DirectExchange advisorExchange) {
+        return BindingBuilder.bind(marketAlertQueue).to(advisorExchange).with(MARKET_ALERT_ROUTING_KEY);
     }
 
     @Bean

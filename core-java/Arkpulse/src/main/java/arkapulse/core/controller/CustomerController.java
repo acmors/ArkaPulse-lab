@@ -24,7 +24,7 @@ public class CustomerController {
         return ResponseEntity.status(HttpStatus.CREATED).body(customerService.createCustomer(create));
     }
 
-    @GetMapping("/customer/{id}")
+    @GetMapping("/{id}")
     public ResponseEntity<ResponseCustomer> getCustomerById(@PathVariable Long id){
         return ResponseEntity.ok().body(customerService.findById(id));
     }
@@ -34,9 +34,9 @@ public class CustomerController {
         return ResponseEntity.ok().body(customerService.findByEmail(email));
     }
 
-    @PostMapping("/verify-customer")
-    public ResponseEntity<Void> verifyCustomer(@RequestBody VerifyCodeDTO code){
-        customerService.verifyCustomer(code);
+    @PostMapping("/{id}/verify-customer")
+    public ResponseEntity<Void> verifyCustomer(@PathVariable Long id, @RequestBody VerifyCodeDTO code){
+        customerService.verifyCustomer(id, code);
         return ResponseEntity.ok().build();
     }
 

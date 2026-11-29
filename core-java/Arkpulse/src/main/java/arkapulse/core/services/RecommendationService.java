@@ -7,6 +7,7 @@ import arkapulse.core.entities.Recommendation;
 import arkapulse.core.entities.enums.GoalStatus;
 import arkapulse.core.exceptions.ResourceNotFoundException;
 import arkapulse.core.repositories.RecommendationRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,10 +19,12 @@ public class RecommendationService {
 
     private final RecommendationRepository repository;
     private final GoalService goalService;
+    private final MeterRegistry meterRegistry;
 
-    public RecommendationService(RecommendationRepository repository, GoalService goalService) {
+    public RecommendationService(RecommendationRepository repository, GoalService goalService, MeterRegistry meterRegistry) {
         this.repository = repository;
         this.goalService = goalService;
+        this.meterRegistry = meterRegistry;
     }
 
     @Transactional
@@ -37,6 +40,7 @@ public class RecommendationService {
         save.setCreatedAt(LocalDateTime.now());
 
         repository.save(save);
+        meterRegistry.counter("arkapulse.recommendations.generated").increment();
         goal.setStatus(GoalStatus.COMPLETED);
 
         return new ResponseRecommendation(save);
