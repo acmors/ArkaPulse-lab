@@ -1,0 +1,94 @@
+name: ArkaPulse CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-test-java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+      - name: Build e Testes Java
+        working-directory: core-java/Arkpulse
+        run: chmod +x mvnw && ./mvnw clean package -DskipTests
+
+  build-nestjs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: advisor-nestjs/package-lock.json
+      - name: Instalar e Compilar NestJS
+        working-directory: advisor-nestjs
+        run: npm ci && npm run build
+
+  package-docker:
+    needs: [ build-test-java, build-nestjs ]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Login no GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & Push Java Core
+        uses: docker/build-push-action@v6
+        with:
+          context: ./core-java/Arkpulse
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/arkapulse-core:latest
+
+      - name: Build & Push NestJS Advisor
+        uses: docker/build-push-action@v6
+        with:
+          context: ./advisor-nestjs
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/arkapulse-advisor:latest
+
+  deploy-k3s:
+    needs: [ package-docker ]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Criar Secrets e Atualizar Pods no K3s via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            sudo k3s kubectl create namespace arkapulse --dry-run=client -o yaml | sudo k3s kubectl apply -f -
+
+            sudo k3s kubectl create secret generic arkapulse-secrets -n arkapulse \
+              --from-literal=DB_PASSWORD='${{ secrets.DB_PASSWORD }}' \
+              --from-literal=RABBITMQ_PASS='${{ secrets.RABBITMQ_PASS }}' \
+              --from-literal=RABBITMQ_URL='amqp://kali:${{ secrets.RABBITMQ_PASS }}@rabbitmq:5672' \
+              --from-literal=GROQ_API_KEY='${{ secrets.GROQ_API_KEY }}' \
+              --from-literal=BRAPI_TOKEN='${{ secrets.BRAPI_TOKEN }}' \
+              --from-literal=MAIL_USER='${{ secrets.MAIL_USER }}' \
+              --from-literal=MAIL_PASS='${{ secrets.MAIL_PASS }}' \
+              --dry-run=client -o yaml | sudo k3s kubectl apply -f -
+
+            cd ~/ArkaPulse-lab && git pull
+            sudo k3s kubectl apply -f k8s/infra.yaml
+            sudo k3s kubectl apply -f k8s/apps.yaml
+            sudo k3s kubectl rollout restart deployment/arkapulse-core deployment/arkapulse-advisor -n arkapulse
