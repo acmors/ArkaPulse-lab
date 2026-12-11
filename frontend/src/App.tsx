@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronRight, History, Plus, Target } from 'lucide-react';
-import { api } from './services/api';
+import { api, clearAuthToken } from './services/api';
 import { Header } from './components/Header';
 import { OnboardingCard } from './components/OnboardingCard';
 import { SuitabilityModal } from './components/SuitabilityModal';
@@ -17,29 +17,13 @@ const GOAL_TYPE_LABELS: Record<GoalType, string> = {
   INSURANCE_RESERVE: 'Reserva de Emergência',
 };
 
-function getStoredGoals(email: string): Goal[] {
-  try {
-    const raw = localStorage.getItem(`arkapulse_goals_${email}`);
-    return raw ? (JSON.parse(raw) as Goal[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveStoredGoals(email: string, goals: Goal[]) {
-  try {
-    localStorage.setItem(`arkapulse_goals_${email}`, JSON.stringify(goals));
-  } catch {
-    // ignore storage errors
-  }
-}
-
 export default function App() {
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [thermometer, setThermometer] = useState<MarketThermometer | null>(null);
   const [loadingMarket, setLoadingMarket] = useState(false);
 
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [loadingGoalsList, setLoadingGoalsList] = useState(false);
   const [loadingGoal, setLoadingGoal] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [error, setError] = useState('');
@@ -62,12 +46,25 @@ export default function App() {
     }
   }, []);
 
+  const loadGoals = useCallback(async () => {
+    setLoadingGoalsList(true);
+    try {
+      const list = await api.listMyGoals();
+      setGoals(list);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoadingGoalsList(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (customer) {
+      window.history.pushState({}, '', '/arkapulse/home');
       loadMarket();
-      setGoals(getStoredGoals(customer.email));
+      loadGoals();
     }
-  }, [customer, loadMarket]);
+  }, [customer, loadMarket, loadGoals]);
 
   if (!customer) {
     return <OnboardingCard onAuthenticated={(c) => setCustomer(c)} />;
@@ -99,10 +96,7 @@ export default function App() {
         status: 'PENDING_AI',
       });
 
-      const updatedGoals = [created, ...goals.filter((g) => g.id !== created.id)];
-      setGoals(updatedGoals);
-      saveStoredGoals(customer.email, updatedGoals);
-
+      await loadGoals();
       setShowCreateGoal(false);
       setStatusMessage('Objetivo cadastrado. Preparando sua análise personalizada...');
 
@@ -125,6 +119,7 @@ export default function App() {
       <Header
         customer={customer}
         onLogout={() => {
+          clearAuthToken();
           setCustomer(null);
           setGoals([]);
           setShowHistoryWindow(false);
@@ -193,7 +188,11 @@ export default function App() {
             <span className="text-xs text-gray-500">Clique em um objetivo para abrir as recomendações</span>
           </div>
 
-          {goals.length > 0 ? (
+          {loadingGoalsList ? (
+            <div className="py-10 text-center">
+              <p className="text-xs text-gray-500">Carregando seus objetivos...</p>
+            </div>
+          ) : goals.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
               {goals.map((goal) => (
                 <button

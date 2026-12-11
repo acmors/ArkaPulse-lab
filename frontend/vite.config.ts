@@ -3,17 +3,20 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
+  base: '/arkapulse/',
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
     proxy: {
-      '/api/v1': {
+      '/arkapulse/api/v1': {
         target: 'http://localhost:8081',
         changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/arkapulse/, ''),
       },
-      '/market': {
+      '/arkapulse/market': {
         target: 'http://localhost:3001',
         changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/arkapulse/, ''),
       },
     },
   },

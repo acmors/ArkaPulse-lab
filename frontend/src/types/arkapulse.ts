@@ -19,6 +19,16 @@ export interface CreateCustomerPayload {
   password: string;
 }
 
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  responseCustomer: Customer;
+}
+
 export interface VerifyCodePayload {
   email: string;
   code: string;

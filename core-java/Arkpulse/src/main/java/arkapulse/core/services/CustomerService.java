@@ -10,6 +10,7 @@ import arkapulse.core.exceptions.BusinessException;
 import arkapulse.core.exceptions.ResourceNotFoundException;
 import arkapulse.core.messaging.producer.EmailVerificationProducer;
 import arkapulse.core.repositories.CustomerRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,10 +21,12 @@ public class CustomerService {
 
     private final CustomerRepository customerRepository;
     private final EmailVerificationProducer emailVerificationProducer;
+    private final PasswordEncoder passwordEncoder;
 
-    public CustomerService(CustomerRepository customerRepository, EmailVerificationProducer emailVerificationProducer) {
+    public CustomerService(CustomerRepository customerRepository, EmailVerificationProducer emailVerificationProducer, PasswordEncoder passwordEncoder) {
         this.customerRepository = customerRepository;
         this.emailVerificationProducer = emailVerificationProducer;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional
@@ -33,7 +36,7 @@ public class CustomerService {
 
         customers.setName(dto.name());
         customers.setEmail(dto.email());
-        customers.setPassword(dto.password());
+        customers.setPassword(passwordEncoder.encode(dto.password()));
         customers.setRiskProfile(dto.riskProfile());
         customers.setVerified(false);
         customers.setCreatedAt(LocalDateTime.now());

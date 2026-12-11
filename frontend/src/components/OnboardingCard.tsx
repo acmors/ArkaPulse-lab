@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, MailCheck } from 'lucide-react';
-import { api } from '../services/api';
+import { api, setAuthToken } from '../services/api';
 import type { Customer } from '../types/arkapulse';
 
 interface OnboardingCardProps {
@@ -9,8 +9,29 @@ interface OnboardingCardProps {
 
 type AuthView = 'LOGIN' | 'REGISTER' | 'RECOVER' | 'VERIFY';
 
+const VIEW_PATHS: Record<AuthView, string> = {
+  LOGIN: '/arkapulse/login',
+  REGISTER: '/arkapulse/register',
+  RECOVER: '/arkapulse/recover',
+  VERIFY: '/arkapulse/verify',
+};
+
+function getInitialViewFromPath(): AuthView {
+  const path = window.location.pathname.toLowerCase();
+  if (path.endsWith('/register')) return 'REGISTER';
+  if (path.endsWith('/recover')) return 'RECOVER';
+  return 'LOGIN';
+}
+
 export function OnboardingCard({ onAuthenticated }: OnboardingCardProps) {
-  const [view, setView] = useState<AuthView>('LOGIN');
+  const [view, setView] = useState<AuthView>(getInitialViewFromPath);
+
+  useEffect(() => {
+    const targetPath = VIEW_PATHS[view];
+    if (window.location.pathname !== targetPath) {
+      window.history.replaceState({}, '', targetPath);
+    }
+  }, [view]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,13 +50,18 @@ export function OnboardingCard({ onAuthenticated }: OnboardingCardProps) {
     setInfo('');
   }
 
+  async function authenticateWithCredentials(userEmail: string, userPassword: string) {
+    const res = await api.login({ email: userEmail, password: userPassword });
+    setAuthToken(res.token);
+    onAuthenticated(res.responseCustomer);
+  }
+
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError('');
     try {
-      const customer = await api.getCustomerByEmail(email);
-      onAuthenticated(customer);
+      await authenticateWithCredentials(email, password);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -68,8 +94,19 @@ export function OnboardingCard({ onAuthenticated }: OnboardingCardProps) {
         email: pendingCustomer.email,
         code,
       });
-      const updated = await api.getCustomerById(pendingCustomer.id);
-      onAuthenticated(updated);
+      await authenticateWithCredentials(email, password);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleSkipVerify() {
+    setLoading(true);
+    setError('');
+    try {
+      await authenticateWithCredentials(email, password);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -79,17 +116,7 @@ export function OnboardingCard({ onAuthenticated }: OnboardingCardProps) {
 
   async function handleRecover(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
-    setError('');
-    setInfo('');
-    try {
-      await api.getCustomerByEmail(email);
-      setInfo('Se o e-mail estiver cadastrado, enviaremos as instruções de recuperação para sua caixa de entrada.');
-    } catch {
-      setInfo('Se o e-mail estiver cadastrado, enviaremos as instruções de recuperação para sua caixa de entrada.');
-    } finally {
-      setLoading(false);
-    }
+    setInfo('Se o e-mail estiver cadastrado, enviaremos as instruções de recuperação para sua caixa de entrada.');
   }
 
   return (
@@ -115,7 +142,7 @@ export function OnboardingCard({ onAuthenticated }: OnboardingCardProps) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:border-[#1D4ED8]"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:border-[#1D4ED8]"
                   placeholder="nome@dominio.com"
                 />
               </div>
@@ -136,7 +163,7 @@ export function OnboardingCard({ onAuthenticated }: OnboardingCardProps) {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:border-[#1D4ED8]"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:border-[#1D4ED8]"
                   placeholder="Digite sua senha"
                 />
               </div>
@@ -171,7 +198,7 @@ export function OnboardingCard({ onAuthenticated }: OnboardingCardProps) {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:border-[#1D4ED8]"
                   placeholder="Seu nome"
                 />
               </div>
@@ -183,7 +210,7 @@ export function OnboardingCard({ onAuthenticated }: OnboardingCardProps) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:border-[#1D4ED8]"
                   placeholder="nome@dominio.com"
                 />
               </div>
@@ -196,7 +223,7 @@ export function OnboardingCard({ onAuthenticated }: OnboardingCardProps) {
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:border-[#1D4ED8]"
                   placeholder="Mínimo 6 caracteres"
                 />
               </div>
@@ -234,17 +261,16 @@ export function OnboardingCard({ onAuthenticated }: OnboardingCardProps) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:border-[#1D4ED8]"
                   placeholder="nome@dominio.com"
                 />
               </div>
 
               <button
                 type="submit"
-                disabled={loading}
-                className="w-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-sm py-2.5 rounded-md transition cursor-pointer disabled:opacity-60"
+                className="w-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-sm py-2.5 rounded-md transition cursor-pointer"
               >
-                {loading ? 'Enviando...' : 'Enviar código de recuperação'}
+                Enviar código de recuperação
               </button>
 
               <div className="pt-3 border-t border-gray-100 text-center">
@@ -279,7 +305,7 @@ export function OnboardingCard({ onAuthenticated }: OnboardingCardProps) {
                   maxLength={6}
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  className="w-full px-3 py-2.5 text-center tracking-[0.3em] font-bold text-base border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full px-3 py-2.5 text-center tracking-[0.3em] font-bold text-base border border-gray-300 rounded-md focus:outline-none focus:border-[#1D4ED8]"
                   placeholder="000000"
                 />
               </div>
@@ -287,7 +313,8 @@ export function OnboardingCard({ onAuthenticated }: OnboardingCardProps) {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => onAuthenticated(pendingCustomer)}
+                  disabled={loading}
+                  onClick={handleSkipVerify}
                   className="flex-1 border border-gray-300 text-gray-700 hover:bg-gray-50 font-medium text-xs py-2.5 rounded-md transition cursor-pointer"
                 >
                   Confirmar depois

@@ -44,3 +44,9 @@ management:
         bucket: telemetry
         token: ${INFLUX_TOKEN:arkapulse-super-secret-token}
         step: 10s
+
+jwt:
+  public:
+    key: classpath:app.pub
+  private:
+    key: classpath:app.key
