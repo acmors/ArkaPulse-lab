@@ -104,3 +104,13 @@ jobs:
             sudo k3s kubectl apply -f k8s/infra.yaml
             sudo k3s kubectl apply -f k8s/apps.yaml
             sudo k3s kubectl rollout restart deployment/arkapulse-core deployment/arkapulse-advisor deployment/arkapulse-frontend -n arkapulse
+
+            cat <<EOF > .env
+            INFLUX_PASSWORD=${{ secrets.INFLUX_PASSWORD }}
+            INFLUX_TOKEN=${{ secrets.INFLUX_TOKEN }}
+            DB_PASSWORD=unused
+            RABBITMQ_USER=kali
+            RABBITMQ_PASS=unused
+            EOF
+
+            docker compose up -d influxdb telegraf grafana zabbix-db zabbix-server zabbix-web
