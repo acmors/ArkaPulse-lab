@@ -64,6 +64,13 @@ jobs:
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/arkapulse-advisor:latest
 
+      - name: Build & Push React Frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/arkapulse-frontend:latest
+
   deploy-k3s:
     needs: [ package-docker ]
     if: github.ref == 'refs/heads/main'
@@ -76,6 +83,7 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
+            set -e
             sudo k3s kubectl create namespace arkapulse --dry-run=client -o yaml | sudo k3s kubectl apply -f -
 
             sudo k3s kubectl create secret generic arkapulse-secrets -n arkapulse \
@@ -88,7 +96,11 @@ jobs:
               --from-literal=MAIL_PASS='${{ secrets.MAIL_PASS }}' \
               --dry-run=client -o yaml | sudo k3s kubectl apply -f -
 
-            cd ~/ArkaPulse-lab && git pull
+            if [ ! -d "$HOME/ArkaPulse-lab" ]; then
+              git clone https://github.com/${{ github.repository }}.git "$HOME/ArkaPulse-lab"
+            fi
+
+            cd "$HOME/ArkaPulse-lab" && git pull
             sudo k3s kubectl apply -f k8s/infra.yaml
             sudo k3s kubectl apply -f k8s/apps.yaml
-            sudo k3s kubectl rollout restart deployment/arkapulse-core deployment/arkapulse-advisor -n arkapulse
+            sudo k3s kubectl rollout restart deployment/arkapulse-core deployment/arkapulse-advisor deployment/arkapulse-frontend -n arkapulse
