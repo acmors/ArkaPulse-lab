@@ -108,9 +108,11 @@ jobs:
             cat <<EOF > .env
             INFLUX_PASSWORD=${{ secrets.INFLUX_PASSWORD }}
             INFLUX_TOKEN=${{ secrets.INFLUX_TOKEN }}
-            DB_PASSWORD=unused
+            GRAFANA_PASSWORD=${{ secrets.GRAFANA_PASSWORD }}
+            ZABBIX_DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+            DB_PASSWORD=${{ secrets.DB_PASSWORD }}
             RABBITMQ_USER=kali
-            RABBITMQ_PASS=unused
+            RABBITMQ_PASS=${{ secrets.RABBITMQ_PASS }}
             EOF
 
             docker compose up -d influxdb telegraf grafana zabbix-db zabbix-server zabbix-web
