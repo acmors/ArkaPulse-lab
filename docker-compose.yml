@@ -88,21 +88,23 @@ services:
       - "3005:3000"
     environment:
       GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
     volumes:
       - grafana_data:/var/lib/grafana
 
   zabbix-db:
     image: postgres:16-alpine
     container_name: arkapulse_zabbix_db
+    restart: always
     environment:
       POSTGRES_USER: zabbix
-      POSTGRES_PASSWORD: zabbix_pwd
+      POSTGRES_PASSWORD: ${ZABBIX_DB_PASSWORD}
       POSTGRES_DB: zabbix
 
   zabbix-server:
-    image: zabbix/zabbix-server-pgsql:alpine-7.0-latest
+    image: zabbix/zabbix-server-pgsql:alpine-8.0-latest
     container_name: arkapulse_zabbix_server
+    restart: always
     depends_on:
       - zabbix-db
     ports:
@@ -110,12 +112,13 @@ services:
     environment:
       DB_SERVER_HOST: zabbix-db
       POSTGRES_USER: zabbix
-      POSTGRES_PASSWORD: zabbix_pwd
+      POSTGRES_PASSWORD: ${ZABBIX_DB_PASSWORD}
       POSTGRES_DB: zabbix
 
   zabbix-web:
-    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-8.0-latest
     container_name: arkapulse_zabbix_web
+    restart: always
     depends_on:
       - zabbix-server
     ports:
@@ -124,7 +127,7 @@ services:
       ZBX_SERVER_HOST: zabbix-server
       DB_SERVER_HOST: zabbix-db
       POSTGRES_USER: zabbix
-      POSTGRES_PASSWORD: zabbix_pwd
+      POSTGRES_PASSWORD: ${ZABBIX_DB_PASSWORD}
       POSTGRES_DB: zabbix
       PHP_TZ: America/Sao_Paulo
 
